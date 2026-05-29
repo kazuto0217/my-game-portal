@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Shooter - ネオンシューター</title>
+    <style>
+        /* プレミアム・ネオンデザインの定義 */
+        :root {
+            --bg-color: #05050c;
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff007f;
+            --neon-lime: #39ff14;
+            --neon-yellow: #ffff00;
+            --glow-cyan: 0 0 10px #00f3ff, 0 0 20px #00f3ff;
+            --glow-magenta: 0 0 10px #ff007f, 0 0 20px #ff007f;
+            --text-color: #ffffff;
+            --font-family: 'Outfit', 'Inter', 'Noto Sans JP', sans-serif;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-family);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* ゲームコンテナ：Googleサイトの枠に合わせて自動リサイズ */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            max-height: 800px;
+            aspect-ratio: 5 / 8;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+            border: 2px solid rgba(0, 243, 255, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #0e0e24 0%, #05050c 100%);
+        }
+
+        /* キャンバス */
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* UIオーバーレイレイヤー */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(5, 5, 12, 0.85);
+            z-index: 10;
+            transition: opacity 0.5s ease;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* テキスト＆タイトルアニメーション */
+        h1.title {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--text-color);
+            text-shadow: var(--glow-cyan);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            animation: pulse 2s infinite alternate;
+        }
+
+        p.subtitle {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 40px;
+        }
+
+        /* プレミアムボタンデザイン */
+        .btn {
+            padding: 14px 32px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background-color: var(--neon-cyan);
+            color: #000;
+            box-shadow: var(--glow-cyan);
+            transform: scale(1.05);
+        }
+
+        .btn-magenta {
+            border-color: var(--neon-magenta);
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.2);
+        }
+
+        .btn-magenta:hover {
+            background-color: var(--neon-magenta);
+            color: #ffffff;
+            box-shadow: var(--glow-magenta);
+        }
+
+        /* スコアなどの常時HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            pointer-events: none;
+            z-index: 5;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .score-box {
+            color: var(--neon-cyan);
+        }
+
+        .life-box {
+            color: var(--neon-magenta);
+        }
+
+        /* ボス出現警告 */
+        #boss-warning {
+            position: absolute;
+            top: 30%;
+            width: 100%;
+            text-align: center;
+            background: rgba(255, 0, 127, 0.2);
+            border-top: 2px solid var(--neon-magenta);
+            border-bottom: 2px solid var(--neon-magenta);
+            padding: 20px 0;
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.8rem;
+            text-shadow: var(--glow-magenta);
+            z-index: 4;
+            pointer-events: none;
+            letter-spacing: 3px;
+            transform: scaleY(0);
+            transition: transform 0.4s ease;
+        }
+
+        #boss-warning.active {
+            transform: scaleY(1);
+            animation: flash 1s infinite alternate;
+        }
+
+        /* ボスHPバー */
+        #boss-hp-container {
+            position: absolute;
+            top: 50px;
+            left: 10%;
+            width: 80%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--neon-magenta);
+            border-radius: 4px;
+            z-index: 5;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #boss-hp-bar {
+            width: 100%;
+            height: 100%;
+            background: var(--neon-magenta);
+            box-shadow: var(--glow-magenta);
+            transition: width 0.1s ease;
+        }
+
+        /* 操作説明表示 */
+        .controls-info {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.5);
+            line-height: 1.5;
+        }
+
+        @keyframes pulse {
+            0% { text-shadow: 0 0 10px #00f3ff, 0 0 15px #00f3ff; }
+            100% { text-shadow: 0 0 20px #00f3ff, 0 0 30px #00f3ff, 0 0 40px #00f3ff; }
+        }
+
+        @keyframes flash {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- HUD (スコア、ライフ等) -->
+        <div id="hud">
+            <div class="score-box">SCORE: <span id="score-val">0</span></div>
+            <div class="life-box">SHIELD: <span id="shield-val">3</span></div>
+        </div>
+
+        <!-- ボス警告とHPバー -->
+        <div id="boss-warning">WARNING: BOSS DETECTED</div>
+        <div id="boss-hp-container">
+            <div id="boss-hp-bar"></div>
+        </div>
+
+        <!-- キャンバス -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- スタート画面 -->
+        <div id="start-screen" class="overlay">
+            <h1 class="title">NEON SHOOTER</h1>
+            <p class="subtitle">縦型スタイリッシュ・シューティング</p>
+            <button class="btn" id="start-btn">ゲームスタート</button>
+            <div class="controls-info">
+                操作方法：画面をドラッグ（またはマウス移動）して自機を操作<br>
+                ※ショットは自動で連射されます
+            </div>
+        </div>
+
+        <!-- ゲームオーバー画面 -->
+        <div id="gameover-screen" class="overlay hidden">
+            <h1 class="title" style="color: var(--neon-magenta); text-shadow: var(--glow-magenta);">GAME OVER</h1>
+            <p class="subtitle" style="margin-bottom: 20px;">あなたのスコア: <span id="final-score" style="color:var(--neon-cyan); font-weight:700;">0</span></p>
+            <button class="btn btn-magenta" id="restart-btn">リトライ</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 設定と定数（Antigravity等で容易に拡張可能な設計） ---
+        const CANVAS_WIDTH = 500;
+        const CANVAS_HEIGHT = 800;
+
+        const GAME_CONFIG = {
+            playerSpeed: 0.15,         // 自機の滑らかな追従速度 (lerp比)
+            bulletSpeed: 10,           // 自機弾の速度
+            fireInterval: 180,         // 基本攻撃速度（ミリ秒）
+            neonLime: '#39ff14',
+            neonCyan: '#00f3ff',
+            neonMagenta: '#ff007f',
+            neonYellow: '#ffff00'
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+
+        // --- ゲーム状態管理変数 ---
+        let state = 'START'; // START, PLAY, GAMEOVER
+        let score = 0;
+        let shield = 3;
+        let powerLevel = 1; // 1: 通常, 2: 3方向, 3: 高速3方向
+        let lastFiredTime = 0;
+        let isBossActive = false;
+
+        // タッチ/マウス移動座標
+        let targetX = CANVAS_WIDTH / 2;
+        let targetY = CANVAS_HEIGHT - 100;
+
+        // 各種ゲームオブジェクト配列
+        let player = { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT - 100, r: 15 };
+        let bullets = [];
+        let enemies = [];
+        let enemyBullets = [];
+        let particles = [];
+        let items = [];
+        let boss = null;
+
+        // --- イベント登録 (PC・モバイル双方に対応) ---
+        const container = document.getElementById('game-container');
+        
+        function handlePointerMove(e) {
+            if (state !== 'PLAY') return;
+            const rect = canvas.getBoundingClientRect();
+            // iframeや画面比率の歪みを補正した正確なゲーム内座標を算出
+            const scaleX = CANVAS_WIDTH / rect.width;
+            const scaleY = CANVAS_HEIGHT / rect.height;
+            
+            let clientX, clientY;
+            if (e.touches && e.touches[0]) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            targetX = (clientX - rect.left) * scaleX;
+            targetY = (clientY - rect.top) * scaleY;
+
+            // 画面外への自機はみ出し制限
+            targetX = Math.max(player.r, Math.min(CANVAS_WIDTH - player.r, targetX));
+            targetY = Math.max(player.r, Math.min(CANVAS_HEIGHT - player.r, targetY));
+        }
+
+        container.addEventListener('mousemove', handlePointerMove);
+        container.addEventListener('touchmove', function(e) {
+            handlePointerMove(e);
+            e.preventDefault(); // スクロール等の標準動作を禁止
+        }, { passive: false });
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+
+        // --- ヘルパー関数 ---
+        // ランダム範囲値
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        // 2点間の距離
+        function getDistance(x1, y1, x2, y2) {
+            return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        }
+
+        // 光彩効果付き円描画（ネオン調のコア）
+        function drawNeonCircle(x, y, r, color, glowRadius = 10) {
+            ctx.save();
+            ctx.shadowBlur = glowRadius;
+            ctx.shadowColor = color;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x, y, r * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // パーティクル発生エフェクト
+        function createExplosion(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = randomRange(2, 6);
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: randomRange(2, 5),
+                    life: 1.0,
+                    decay: randomRange(0.02, 0.05),
+                    color: color
+                });
+            }
+        }
+
+        // --- ゲーム開始初期化 ---
+        function startGame() {
+            score = 0;
+            shield = 3;
+            powerLevel = 1;
+            bullets = [];
+            enemies = [];
+            enemyBullets = [];
+            particles = [];
+            items = [];
+            boss = null;
+            isBossActive = false;
+            
+            player.x = CANVAS_WIDTH / 2;
+            player.y = CANVAS_HEIGHT - 100;
+            targetX = player.x;
+            targetY = player.y;
+
+            document.getElementById('score-val').textContent = score;
+            document.getElementById('shield-val').textContent = shield;
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('boss-warning').classList.remove('active');
+            document.getElementById('boss-hp-container').style.opacity = '0';
+
+            state = 'PLAY';
+            lastFiredTime = Date.now();
+        }
+
+        // --- 各種アップデート処理 ---
+        
+        // 1. 弾の発射
+        function updateShooting() {
+            const now = Date.now();
+            let interval = GAME_CONFIG.fireInterval;
+            if (powerLevel >= 3) interval = 120; // パワーレベル3で超連射
+
+            if (now - lastFiredTime >= interval) {
+                if (powerLevel === 1) {
+                    // 通常ショット1本
+                    bullets.push({ x: player.x, y: player.y - player.r, vx: 0, vy: -GAME_CONFIG.bulletSpeed, r: 4 });
+                } else {
+                    // 3方向スプレッドショット
+                    bullets.push({ x: player.x, y: player.y - player.r, vx: 0, vy: -GAME_CONFIG.bulletSpeed, r: 4 });
+                    bullets.push({ x: player.x, y: player.y - player.r, vx: -2, vy: -GAME_CONFIG.bulletSpeed + 0.5, r: 4 });
+                    bullets.push({ x: player.x, y: player.y - player.r, vx: 2, vy: -GAME_CONFIG.bulletSpeed + 0.5, r: 4 });
+                }
+                lastFiredTime = now;
+            }
+        }
+
+        // 2. 自機ショットの移動
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                if (b.y < -20 || b.x < -20 || b.x > CANVAS_WIDTH + 20) {
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        // 3. 敵の出現・移動
+        let enemySpawnTimer = 0;
+        function updateEnemies() {
+            // ボス出現中は雑魚敵の自動スポーンを極めて低くする
+            if (isBossActive) return;
+
+            enemySpawnTimer += 16.6; // 約60fps想定のインクリメント
+            let spawnRate = Math.max(600, 1500 - score * 0.5); // スコアに応じて敵の湧きが激しくなる
+
+            if (enemySpawnTimer >= spawnRate) {
+                const size = randomRange(15, 30);
+                const x = randomRange(size, CANVAS_WIDTH - size);
+                const speed = randomRange(1.5, 3.5);
+                const type = Math.random() > 0.8 ? 'FAST' : 'NORMAL';
+
+                enemies.push({
+                    x: x,
+                    y: -size,
+                    r: size,
+                    speed: type === 'FAST' ? speed * 1.5 : speed,
+                    type: type,
+                    hp: type === 'FAST' ? 1 : Math.ceil(size / 8),
+                    color: type === 'FAST' ? GAME_CONFIG.neonMagenta : GAME_CONFIG.neonCyan
+                });
+                enemySpawnTimer = 0;
+            }
+
+            // ボス出現フラグ（1500点以上かつボス未出現の場合）
+            if (score >= 1500 && !boss && !isBossActive) {
+                spawnBoss();
+            }
+
+            // 敵の移動と画面外削除
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                e.y += e.speed;
+
+                // 蛇行移動する特殊アクション
+                if (e.type === 'FAST') {
+                    e.x += Math.sin(e.y / 20) * 2;
+                }
+
+                if (e.y > CANVAS_HEIGHT + e.r) {
+                    enemies.splice(i, 1);
+                }
+            }
+        }
+
+        // ボス出現
+        function spawnBoss() {
+            isBossActive = true;
+            document.getElementById('boss-warning').classList.add('active');
+            
+            setTimeout(() => {
+                document.getElementById('boss-warning').classList.remove('active');
+                document.getElementById('boss-hp-container').style.opacity = '1';
+                
+                boss = {
+                    x: CANVAS_WIDTH / 2,
+                    y: -100,
+                    targetY: 150,
+                    r: 60,
+                    maxHp: 80,
+                    hp: 80,
+                    moveTimer: 0,
+                    shootTimer: 0,
+                    color: GAME_CONFIG.neonMagenta
+                };
+            }, 2500);
+        }
+
+        // ボスの挙動アップデート
+        function updateBoss() {
+            if (!boss) return;
+
+            // 初期登場の滑らかな入場
+            if (boss.y < boss.targetY) {
+                boss.y += 2;
+                return;
+            }
+
+            // 左右の反復移動
+            boss.moveTimer += 0.02;
+            boss.x = CANVAS_WIDTH / 2 + Math.sin(boss.moveTimer) * 120;
+
+            // 弾幕攻撃
+            boss.shootTimer += 16.6;
+            if (boss.shootTimer >= 800) {
+                // 放射状の弾幕発射
+                const bulletCount = 8;
+                for (let i = 0; i < bulletCount; i++) {
+                    const angle = (i / bulletCount) * Math.PI + 0.2; // 下半球方向
+                    const speed = 4;
+                    enemyBullets.push({
+                        x: boss.x,
+                        y: boss.y + boss.r * 0.5,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        r: 6
+                    });
+                }
+                boss.shootTimer = 0;
+            }
+        }
+
+        // 4. 敵の弾の移動
+        function updateEnemyBullets() {
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const eb = enemyBullets[i];
+                eb.x += eb.vx;
+                eb.y += eb.vy;
+                if (eb.y > CANVAS_HEIGHT + 20 || eb.x < -20 || eb.x > CANVAS_WIDTH + 20) {
+                    enemyBullets.splice(i, 1);
+                }
+            }
+        }
+
+        // 5. アイテムの処理
+        function updateItems() {
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                item.y += 2; // 下降移動
+                if (item.y > CANVAS_HEIGHT + 20) {
+                    items.splice(i, 1);
+                }
+            }
+        }
+
+        // 6. パーティクル
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // --- 当たり判定（衝突処理） ---
+        function checkCollisions() {
+            // A. 自機ショット vs 雑魚敵
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (getDistance(b.x, b.y, e.x, e.y) < b.r + e.r) {
+                        // 命中
+                        bullets.splice(i, 1);
+                        e.hp -= 1;
+                        
+                        // 敵撃破
+                        if (e.hp <= 0) {
+                            createExplosion(e.x, e.y, e.color, 12);
+                            score += e.type === 'FAST' ? 150 : 100;
+                            document.getElementById('score-val').textContent = score;
+
+                            // 一定確率でパワーアップアイテムをドロップ
+                            if (Math.random() < 0.25) {
+                                items.push({
+                                    x: e.x,
+                                    y: e.y,
+                                    r: 10,
+                                    color: GAME_CONFIG.neonYellow
+                                });
+                            }
+                            enemies.splice(j, 1);
+                        } else {
+                            // ヒットエフェクト
+                            createExplosion(b.x, b.y, '#ffffff', 3);
+                        }
+                        break; // この弾の判定は終了
+                    }
+                }
+            }
+
+            // B. 自機ショット vs ボス
+            if (boss) {
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    if (getDistance(b.x, b.y, boss.x, boss.y) < b.r + boss.r) {
+                        bullets.splice(i, 1);
+                        boss.hp -= 1;
+                        
+                        // ボスHPバー更新
+                        const hpPct = Math.max(0, (boss.hp / boss.maxHp) * 100);
+                        document.getElementById('boss-hp-bar').style.width = hpPct + '%';
+
+                        createExplosion(b.x, b.y, '#ffffff', 3);
+
+                        // ボス撃破
+                        if (boss.hp <= 0) {
+                            createExplosion(boss.x, boss.y, GAME_CONFIG.neonMagenta, 40);
+                            score += 1000;
+                            document.getElementById('score-val').textContent = score;
+                            boss = null;
+                            isBossActive = false;
+                            document.getElementById('boss-hp-container').style.opacity = '0';
+                            
+                            // クリア演出に近づけるため、シールドを1回復
+                            shield = Math.min(5, shield + 1);
+                            document.getElementById('shield-val').textContent = shield;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // C. 自機 vs 雑魚敵 (直接衝突)
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (getDistance(player.x, player.y, e.x, e.y) < player.r + e.r) {
+                    enemies.splice(i, 1);
+                    damagePlayer(1);
+                }
+            }
+
+            // D. 自機 vs 敵の弾
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const eb = enemyBullets[i];
+                if (getDistance(player.x, player.y, eb.x, eb.y) < player.r + eb.r) {
+                    enemyBullets.splice(i, 1);
+                    damagePlayer(1);
+                }
+            }
+
+            // E. 自機 vs アイテム (獲得)
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                if (getDistance(player.x, player.y, item.x, item.y) < player.r + item.r) {
+                    items.splice(i, 1);
+                    // パワーアップ効果音の代わりに画面フラッシュ代わりのパーティクル
+                    createExplosion(player.x, player.y, GAME_CONFIG.neonYellow, 15);
+                    powerLevel = Math.min(3, powerLevel + 1);
+                }
+            }
+        }
+
+        // 自機がダメージを受けた場合
+        function damagePlayer(amount) {
+            shield -= amount;
+            document.getElementById('shield-val').textContent = shield;
+            createExplosion(player.x, player.y, GAME_CONFIG.neonCyan, 20);
+
+            // 被弾時に一時的にパワーダウン
+            powerLevel = Math.max(1, powerLevel - 1);
+
+            if (shield <= 0) {
+                gameOver();
+            }
+        }
+
+        // ゲームオーバー
+        function gameOver() {
+            state = 'GAMEOVER';
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('gameover-screen').classList.remove('hidden');
+        }
+
+        // --- 描画処理 ---
+        function drawGrid() {
+            // 近未来的な背景グリッドの描画
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+            ctx.lineWidth = 1;
+            const size = 40;
+            for (let x = 0; x < CANVAS_WIDTH; x += size) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CANVAS_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y < CANVAS_HEIGHT; y += size) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CANVAS_WIDTH, y);
+                ctx.stroke();
+            }
+        }
+
+        function draw() {
+            // 背景クリア
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // 近未来的背景
+            drawGrid();
+
+            if (state === 'PLAY' || state === 'GAMEOVER') {
+                // 1. パーティクルの描画
+                particles.forEach(p => {
+                    ctx.save();
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 2. アイテムの描画 (ネオンイエローの四角)
+                items.forEach(item => {
+                    ctx.save();
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = item.color;
+                    ctx.fillStyle = item.color;
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    // コアを白く
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.r * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 3. 敵の描画
+                enemies.forEach(e => {
+                    if (e.type === 'FAST') {
+                        // 鋭いひし形の高速機
+                        ctx.save();
+                        ctx.shadowBlur = 12;
+                        ctx.shadowColor = e.color;
+                        ctx.fillStyle = e.color;
+                        ctx.beginPath();
+                        ctx.moveTo(e.x, e.y - e.r);
+                        ctx.lineTo(e.x + e.r * 0.7, e.y);
+                        ctx.lineTo(e.x, e.y + e.r);
+                        ctx.lineTo(e.x - e.r * 0.7, e.y);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    } else {
+                        // 円形の通常機
+                        drawNeonCircle(e.x, e.y, e.r, e.color);
+                    }
+                });
+
+                // 4. ボスの描画
+                if (boss) {
+                    ctx.save();
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = boss.color;
+                    ctx.strokeStyle = boss.color;
+                    ctx.lineWidth = 4;
+                    ctx.fillStyle = '#11020f';
+                    
+                    // 特徴的なクラウン状の巨大ボス機体
+                    ctx.beginPath();
+                    ctx.moveTo(boss.x, boss.y - boss.r);
+                    ctx.lineTo(boss.x + boss.r, boss.y - boss.r * 0.3);
+                    ctx.lineTo(boss.x + boss.r * 0.8, boss.y + boss.r * 0.8);
+                    ctx.lineTo(boss.x - boss.r * 0.8, boss.y + boss.r * 0.8);
+                    ctx.lineTo(boss.x - boss.r, boss.y - boss.r * 0.3);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // ボスの光るコア
+                    drawNeonCircle(boss.x, boss.y, boss.r * 0.3, GAME_CONFIG.neonCyan, 15);
+                    ctx.restore();
+                }
+
+                // 5. 敵の弾の描画
+                enemyBullets.forEach(eb => {
+                    ctx.save();
+                    ctx.fillStyle = GAME_CONFIG.neonMagenta;
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = GAME_CONFIG.neonMagenta;
+                    ctx.beginPath();
+                    ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 6. 自機弾の描画
+                bullets.forEach(b => {
+                    ctx.save();
+                    ctx.fillStyle = GAME_CONFIG.neonCyan;
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = GAME_CONFIG.neonCyan;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 7. 自機の描画（Lerpによる滑らかな移動）
+                if (state === 'PLAY') {
+                    player.x += (targetX - player.x) * GAME_CONFIG.playerSpeed;
+                    player.y += (targetY - player.y) * GAME_CONFIG.playerSpeed;
+                }
+
+                ctx.save();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = GAME_CONFIG.neonCyan;
+                ctx.fillStyle = GAME_CONFIG.neonCyan;
+                ctx.beginPath();
+                // かっこいい三角の自機デザイン
+                ctx.moveTo(player.x, player.y - player.r);
+                ctx.lineTo(player.x + player.r, player.y + player.r * 0.8);
+                ctx.lineTo(player.x - player.r, player.y + player.r * 0.8);
+                ctx.closePath();
+                ctx.fill();
+
+                // エンジンの光
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(player.x, player.y + player.r * 0.2, player.r * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- メインゲームループ ---
+        function loop() {
+            if (state === 'PLAY') {
+                updateShooting();
+                updateBullets();
+                updateEnemies();
+                updateBoss();
+                updateEnemyBullets();
+                updateItems();
+                updateParticles();
+                checkCollisions();
+            } else if (state === 'GAMEOVER') {
+                updateParticles(); // ゲームオーバー後も爆破余韻を動かす
+            }
+            
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // ゲームループの即座開始
+        loop();
+    </script>
+</body>
+</html>

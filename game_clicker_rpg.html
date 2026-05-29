@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clicker Fantasy - クリッカーファンタジー</title>
+    <style>
+        /* 近未来的ダークファンタジーのカラー定義 */
+        :root {
+            --bg-color: #080612;
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff007f;
+            --neon-purple: #b026ff;
+            --neon-amber: #ffaa00;
+            --text-color: #ffffff;
+            --font-family: 'Outfit', 'Inter', 'Noto Sans JP', sans-serif;
+            --glow-magenta: 0 0 10px #ff007f, 0 0 20px #ff007f;
+            --glow-cyan: 0 0 10px #00f3ff, 0 0 20px #00f3ff;
+            --glow-purple: 0 0 10px #b026ff, 0 0 20px #b026ff;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-family);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* ゲームコンテナ */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            max-height: 800px;
+            aspect-ratio: 5 / 8;
+            box-shadow: 0 0 30px rgba(176, 38, 255, 0.2);
+            border: 2px solid rgba(176, 38, 255, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #140d2b 0%, #080612 100%);
+        }
+
+        /* ヘッダー情報（ステージとセーブ・リセット） */
+        header {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(176, 38, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+        }
+
+        .stage-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid var(--neon-magenta);
+            color: var(--neon-magenta);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: var(--neon-magenta);
+            color: #fff;
+            box-shadow: var(--glow-magenta);
+        }
+
+        /* ステータスバー（ゴールドと討伐数） */
+        .status-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .gold-display {
+            color: var(--neon-amber);
+        }
+
+        .kill-display {
+            color: var(--text-color);
+        }
+
+        /* モンスターバトルエリア（タップ領域） */
+        #battle-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        #monster-canvas {
+            width: 100%;
+            height: 100%;
+            max-height: 320px;
+            display: block;
+        }
+
+        /* モンスターHPバー */
+        .hp-container {
+            width: 70%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1.5px solid var(--neon-magenta);
+            border-radius: 7px;
+            margin-top: -30px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.2);
+        }
+
+        .hp-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, #ff0055, #ff007f);
+            box-shadow: var(--glow-magenta);
+            transition: width 0.1s ease;
+        }
+
+        .hp-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            line-height: 12px;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        /* 下部メニュー＆ショップエリア */
+        #menu-area {
+            height: 250px;
+            background: rgba(8, 6, 18, 0.9);
+            border-top: 1px solid rgba(176, 38, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+            z-index: 5;
+        }
+
+        /* タブ切り替え */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid rgba(176, 38, 255, 0.2);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            color: var(--neon-purple);
+            border-bottom: 2px solid var(--neon-purple);
+            text-shadow: var(--glow-purple);
+            background: rgba(176, 38, 255, 0.05);
+        }
+
+        /* ショップ／倉庫リスト */
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* スクロールバー装飾 */
+        .tab-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        .tab-content::-webkit-scrollbar-thumb {
+            background: rgba(176, 38, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        /* ショップアイテム行 */
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .shop-item:hover {
+            border-color: rgba(176, 38, 255, 0.4);
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #fff;
+        }
+
+        .item-effect {
+            font-size: 0.75rem;
+            color: var(--neon-cyan);
+            margin-top: 2px;
+        }
+
+        .buy-btn {
+            background: var(--neon-purple);
+            border: none;
+            color: #fff;
+            padding: 8px 14px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(176, 38, 255, 0.3);
+            transition: all 0.2s;
+            min-width: 90px;
+        }
+
+        .buy-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: var(--glow-purple);
+        }
+
+        .buy-btn:disabled {
+            background: #2b2836;
+            color: rgba(255,255,255,0.3);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 素材リスト */
+        .material-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .material-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mat-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .mat-val {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+        }
+
+        /* ダメージ表示ポップアップ */
+        .dmg-popup {
+            position: absolute;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+            pointer-events: none;
+            z-index: 10;
+            animation: floatUp 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        .dmg-crit {
+            color: var(--neon-magenta);
+            text-shadow: var(--glow-magenta);
+            font-size: 2rem;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8) translateY(-60px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- ヘッダー -->
+        <header>
+            <div class="stage-title" id="stage-display">STAGE 1-1</div>
+            <button class="reset-btn" id="reset-btn">データをリセット</button>
+        </header>
+
+        <!-- ゴールドと討伐数 -->
+        <div class="status-bar">
+            <div class="gold-display">GOLD: <span id="gold-val">0</span> G</div>
+            <div class="kill-display">討伐: <span id="kill-val">0</span> / 10</div>
+        </div>
+
+        <!-- バトルエリア（モンスター描画） -->
+        <div id="battle-area">
+            <canvas id="monster-canvas"></canvas>
+            
+            <!-- HPバー -->
+            <div class="hp-container">
+                <div class="hp-bar" id="hp-bar"></div>
+                <div class="hp-text" id="hp-text">10 / 10</div>
+            </div>
+        </div>
+
+        <!-- 下部ショップ＆倉庫メニュー -->
+        <div id="menu-area">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="tab-shop">武器強化</button>
+                <button class="tab-btn" data-tab="tab-inventory">倉庫・素材</button>
+            </div>
+
+            <!-- ショップタブ -->
+            <div id="tab-shop" class="tab-content active">
+                <!-- ショートソード -->
+                <div class="shop-item">
+                    <div class="item-info">
+                        <span class="item-name">ショートソード (Lv.<span id="w1-lv">1</span>)</span>
+                        <span class="item-effect">タップ攻撃力: +1</span>
+                    </div>
+                    <button class="buy-btn" id="w1-btn">100 G</button>
+                </div>
+                <!-- ロングソード -->
+                <div class="shop-item">
+                    <div class="item-info">
+                        <span class="item-name">ロングソード (Lv.<span id="w2-lv">0</span>)</span>
+                        <span class="item-effect">タップ攻撃力: +5 (銅鉱石 x3)</span>
+                    </div>
+                    <button class="buy-btn" id="w2-btn">500 G</button>
+                </div>
+                <!-- ネオンブレード -->
+                <div class="shop-item">
+                    <div class="item-info">
+                        <span class="item-name">ネオンブレード (Lv.<span id="w3-lv">0</span>)</span>
+                        <span class="item-effect">タップ攻撃力: +25 (魔力の欠片 x2)</span>
+                    </div>
+                    <button class="buy-btn" id="w3-btn">2500 G</button>
+                </div>
+            </div>
+
+            <!-- 倉庫タブ -->
+            <div id="tab-inventory" class="tab-content">
+                <div class="material-grid">
+                    <div class="material-card">
+                        <span class="mat-label" style="color: #c08040;">🥉 銅鉱石</span>
+                        <span class="mat-val" id="mat-copper">0</span>
+                    </div>
+                    <div class="material-card">
+                        <span class="mat-label" style="color: #00f3ff;">💠 魔力の欠片</span>
+                        <span class="mat-val" id="mat-magic">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- モンスターデータベース（Antigravityによる新規追加が容易な設計） ---
+        const MONSTER_TEMPLATES = [
+            { name: "ネオンアイ", baseHp: 10, color: "#00f3ff", type: "normal" },
+            { name: "サイバージェリー", baseHp: 18, color: "#b026ff", type: "normal" },
+            { name: "プラズマコア", baseHp: 30, color: "#ff007f", type: "normal" },
+            { name: "クリスタルガーディアン", baseHp: 80, color: "#39ff14", type: "boss" }
+        ];
+
+        // --- ゲームステート初期値 ---
+        let gameData = {
+            stage: 1,
+            subStage: 1,
+            kills: 0,
+            gold: 0,
+            weapons: {
+                w1: 1, // 初期攻撃力レベル1
+                w2: 0,
+                w3: 0
+            },
+            materials: {
+                copper: 0,
+                magic: 0
+            }
+        };
+
+        // ローカルセーブキー
+        const SAVE_KEY = 'clicker_rpg_save_v1';
+
+        // 現在出現中のモンスター
+        let currentMonster = {
+            name: "",
+            maxHp: 0,
+            hp: 0,
+            color: "#fff",
+            isBoss: false,
+            pulse: 1.0,
+            pulseDir: 1
+        };
+
+        const canvas = document.getElementById('monster-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- キャンバス解像度設定 ---
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+
+        // --- セーブ＆ロード処理 ---
+        function saveGame() {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(gameData));
+        }
+
+        function loadGame() {
+            const saved = localStorage.getItem(SAVE_KEY);
+            if (saved) {
+                try {
+                    gameData = JSON.parse(saved);
+                } catch (e) {
+                    console.error("セーブデータの読み込み失敗", e);
+                }
+            }
+            updateUI();
+        }
+
+        // --- UI更新処理 ---
+        function updateUI() {
+            document.getElementById('gold-val').textContent = gameData.gold;
+            document.getElementById('kill-val').textContent = gameData.kills;
+            document.getElementById('stage-display').textContent = `STAGE ${gameData.stage}-${gameData.subStage}`;
+
+            // 素材インベントリ
+            document.getElementById('mat-copper').textContent = gameData.materials.copper;
+            document.getElementById('mat-magic').textContent = gameData.materials.magic;
+
+            // 武器強化価格・レベル表示
+            // ショートソード (100G * Lv)
+            const w1Cost = gameData.weapons.w1 * 100;
+            document.getElementById('w1-lv').textContent = gameData.weapons.w1;
+            document.getElementById('w1-btn').textContent = `${w1Cost} G`;
+            document.getElementById('w1-btn').disabled = gameData.gold < w1Cost;
+
+            // ロングソード (500G * (Lv+1) + 銅鉱石3個)
+            const w2Cost = (gameData.weapons.w2 + 1) * 500;
+            const w2ReqCopper = 3;
+            document.getElementById('w2-lv').textContent = gameData.weapons.w2;
+            document.getElementById('w2-btn').textContent = `${w2Cost} G`;
+            document.getElementById('w2-btn').disabled = 
+                gameData.gold < w2Cost || gameData.materials.copper < w2ReqCopper;
+
+            // ネオンブレード (2500G * (Lv+1) + 魔力の欠片2個)
+            const w3Cost = (gameData.weapons.w3 + 1) * 2500;
+            const w3ReqMagic = 2;
+            document.getElementById('w3-lv').textContent = gameData.weapons.w3;
+            document.getElementById('w3-btn').textContent = `${w3Cost} G`;
+            document.getElementById('w3-btn').disabled = 
+                gameData.gold < w3Cost || gameData.materials.magic < w3ReqMagic;
+        }
+
+        // --- 総攻撃力計算 ---
+        function getAttackPower() {
+            // ショートソード: Lv1で1ダメージ。レベルアップごとに+1
+            const p1 = gameData.weapons.w1;
+            // ロングソード: Lv1ごとに+5
+            const p2 = gameData.weapons.w2 * 5;
+            // ネオンブレード: Lv1ごとに+25
+            const p3 = gameData.weapons.w3 * 25;
+            return p1 + p2 + p3;
+        }
+
+        // --- 新しいモンスターの召喚 ---
+        function spawnMonster() {
+            let template;
+            // 討伐数10（サブステージ5）でボス召喚
+            if (gameData.subStage === 5) {
+                template = MONSTER_TEMPLATES[3]; // クリスタルガーディアン
+                currentMonster.isBoss = true;
+            } else {
+                // 雑魚敵からランダム
+                const idx = Math.floor(Math.random() * 3);
+                template = MONSTER_TEMPLATES[idx];
+                currentMonster.isBoss = false;
+            }
+
+            // ステージ数に応じたHP補正
+            const hpMultiplier = Math.pow(1.5, gameData.stage - 1);
+            currentMonster.name = template.name;
+            currentMonster.maxHp = Math.round(template.baseHp * hpMultiplier);
+            currentMonster.hp = currentMonster.maxHp;
+            currentMonster.color = template.color;
+
+            // HPバー表示更新
+            updateHpBar();
+        }
+
+        function updateHpBar() {
+            const pct = Math.max(0, (currentMonster.hp / currentMonster.maxHp) * 100);
+            document.getElementById('hp-bar').style.width = pct + '%';
+            document.getElementById('hp-text').textContent = `${currentMonster.hp} / ${currentMonster.maxHp}`;
+        }
+
+        // --- タップダメージ処理 ---
+        const battleArea = document.getElementById('battle-area');
+        
+        battleArea.addEventListener('pointerdown', (e) => {
+            const power = getAttackPower();
+            // 10%の確率でクリティカルヒット（3倍ダメージ）
+            const isCrit = Math.random() < 0.1;
+            const dmg = isCrit ? power * 3 : power;
+
+            currentMonster.hp -= dmg;
+            if (currentMonster.hp < 0) currentMonster.hp = 0;
+
+            updateHpBar();
+
+            // タップ箇所にダメージテキスト表示
+            const rect = battleArea.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            createDmgPopup(x, y, dmg, isCrit);
+
+            // 被ダメージアニメーション（一瞬小さくする）
+            currentMonster.pulse = 0.85;
+
+            // 撃破判定
+            if (currentMonster.hp === 0) {
+                defeatMonster();
+            }
+
+            saveGame();
+            updateUI();
+        });
+
+        // ダメージポップアップの生成
+        function createDmgPopup(x, y, dmg, isCrit) {
+            const popup = document.createElement('div');
+            popup.textContent = dmg;
+            popup.className = 'dmg-popup';
+            if (isCrit) {
+                popup.classList.add('dmg-crit');
+                popup.textContent = `${dmg} CRITICAL!`;
+            }
+            popup.style.left = `${x}px`;
+            popup.style.top = `${y}px`;
+            battleArea.appendChild(popup);
+
+            // アニメーション完了後にDOM削除
+            popup.addEventListener('animationend', () => {
+                popup.remove();
+            });
+        }
+
+        // --- モンスター撃破報酬 ---
+        function defeatMonster() {
+            // ゴールド獲得（ステージに応じて増加）
+            const baseGold = currentMonster.isBoss ? 50 : 10;
+            const goldEarned = Math.round(baseGold * Math.pow(1.3, gameData.stage - 1));
+            gameData.gold += goldEarned;
+
+            // 素材ドロップ
+            // 銅鉱石ドロップ確率: 雑魚40%、ボス100%
+            if (Math.random() < 0.4 || currentMonster.isBoss) {
+                gameData.materials.copper += currentMonster.isBoss ? 2 : 1;
+            }
+            // 魔力の欠片ドロップ確率: ボス50%
+            if (currentMonster.isBoss && Math.random() < 0.5) {
+                gameData.materials.magic += 1;
+            }
+
+            // 進行度の更新
+            if (currentMonster.isBoss) {
+                // ステージボス撃破！次のステージへ
+                gameData.stage += 1;
+                gameData.subStage = 1;
+                gameData.kills = 0;
+            } else {
+                gameData.kills += 1;
+                if (gameData.kills >= 10) {
+                    // 次のサブステージ（ボス戦へ）
+                    gameData.subStage = 5;
+                } else if (gameData.kills % 2 === 0) {
+                    // サブステージ進行
+                    gameData.subStage += 1;
+                }
+            }
+
+            spawnMonster();
+        }
+
+        // --- ショップ＆強化システム ---
+        
+        // 武器1（ショートソード）
+        document.getElementById('w1-btn').addEventListener('click', () => {
+            const cost = gameData.weapons.w1 * 100;
+            if (gameData.gold >= cost) {
+                gameData.gold -= cost;
+                gameData.weapons.w1 += 1;
+                saveGame();
+                updateUI();
+            }
+        });
+
+        // 武器2（ロングソード）
+        document.getElementById('w2-btn').addEventListener('click', () => {
+            const cost = (gameData.weapons.w2 + 1) * 500;
+            const copperNeeded = 3;
+            if (gameData.gold >= cost && gameData.materials.copper >= copperNeeded) {
+                gameData.gold -= cost;
+                gameData.materials.copper -= copperNeeded;
+                gameData.weapons.w2 += 1;
+                saveGame();
+                updateUI();
+            }
+        });
+
+        // 武器3（ネオンブレード）
+        document.getElementById('w3-btn').addEventListener('click', () => {
+            const cost = (gameData.weapons.w3 + 1) * 2500;
+            const magicNeeded = 2;
+            if (gameData.gold >= cost && gameData.materials.magic >= magicNeeded) {
+                gameData.gold -= cost;
+                gameData.materials.magic -= magicNeeded;
+                gameData.weapons.w3 += 1;
+                saveGame();
+                updateUI();
+            }
+        });
+
+        // リセットボタン
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            if (confirm('すべての進行データを消去し最初からやり直しますか？')) {
+                localStorage.removeItem(SAVE_KEY);
+                gameData = {
+                    stage: 1,
+                    subStage: 1,
+                    kills: 0,
+                    gold: 0,
+                    weapons: { w1: 1, w2: 0, w3: 0 },
+                    materials: { copper: 0, magic: 0 }
+                };
+                spawnMonster();
+                saveGame();
+                updateUI();
+            }
+        });
+
+        // --- タブ切り替え処理 ---
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-tab');
+                
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        // --- モンスター描画エンジン（Canvas） ---
+        function renderMonster() {
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+            
+            ctx.clearRect(0, 0, width, height);
+
+            const cx = width / 2;
+            const cy = height / 2 + 10;
+
+            // 鼓動（パルス）の計算
+            if (currentMonster.pulse < 1.0) {
+                currentMonster.pulse += 0.03; // 被弾後の復帰
+            } else {
+                currentMonster.pulse += 0.005 * currentMonster.pulseDir;
+                if (currentMonster.pulse > 1.05) currentMonster.pulseDir = -1;
+                if (currentMonster.pulse < 0.95) currentMonster.pulseDir = 1;
+            }
+
+            const baseSize = currentMonster.isBoss ? 70 : 50;
+            const size = baseSize * currentMonster.pulse;
+
+            ctx.save();
+            ctx.shadowBlur = currentMonster.isBoss ? 25 : 15;
+            ctx.shadowColor = currentMonster.color;
+
+            // ネオンモンスターのワイヤーフレーム描画
+            if (currentMonster.name === "ネオンアイ") {
+                // 目の形状
+                ctx.strokeStyle = currentMonster.color;
+                ctx.lineWidth = 3;
+                ctx.fillStyle = "#0c0516";
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, size * 1.3, size * 0.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 瞳孔
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.arc(cx, cy, size * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            } 
+            else if (currentMonster.name === "サイバージェリー") {
+                // クラゲの傘
+                ctx.strokeStyle = currentMonster.color;
+                ctx.lineWidth = 3;
+                ctx.fillStyle = "#0c0516";
+                ctx.beginPath();
+                ctx.arc(cx, cy - 10, size, Math.PI, 0);
+                ctx.lineTo(cx + size, cy + 10);
+                ctx.quadraticCurveTo(cx, cy, cx - size, cy + 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 触手
+                ctx.beginPath();
+                ctx.moveTo(cx - size*0.5, cy + 10);
+                ctx.quadraticCurveTo(cx - size*0.7, cy + 40, cx - size*0.5, cy + 60);
+                ctx.moveTo(cx, cy + 5);
+                ctx.quadraticCurveTo(cx + Math.sin(Date.now()/200)*10, cy + 35, cx, cy + 65);
+                ctx.moveTo(cx + size*0.5, cy + 10);
+                ctx.quadraticCurveTo(cx + size*0.7, cy + 40, cx + size*0.5, cy + 60);
+                ctx.stroke();
+            } 
+            else if (currentMonster.name === "プラズマコア") {
+                // 幾何学的なプラズマ球体
+                ctx.strokeStyle = currentMonster.color;
+                ctx.lineWidth = 3;
+                ctx.fillStyle = "#0c0516";
+                ctx.beginPath();
+                // 正六角形
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2 + (Date.now() / 1000);
+                    const x = cx + Math.cos(angle) * size;
+                    const y = cy + Math.sin(angle) * size;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 中心核
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.arc(cx, cy, size * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+            } 
+            else {
+                // クリスタルボス
+                ctx.strokeStyle = currentMonster.color;
+                ctx.lineWidth = 4;
+                ctx.fillStyle = "#0a1c10";
+                
+                // 結晶のような鋭いトゲの多角形
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - size * 1.2);
+                ctx.lineTo(cx + size * 0.8, cy - size * 0.4);
+                ctx.lineTo(cx + size * 1.2, cy + size * 0.4);
+                ctx.lineTo(cx, cy + size * 1.1);
+                ctx.lineTo(cx - size * 1.2, cy + size * 0.4);
+                ctx.lineTo(cx - size * 0.8, cy - size * 0.4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 輝くインナーコア
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.arc(cx, cy, size * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // ボスモンスターの時は背後にオーラを描画
+            if (currentMonster.isBoss) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-over';
+                ctx.shadowBlur = 40;
+                ctx.shadowColor = varColor('--neon-magenta');
+                ctx.fillStyle = 'rgba(255, 0, 127, 0.05)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, size * 1.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // モンスター名表示
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 1.1rem Outfit, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(currentMonster.name.toUpperCase(), cx, cy - size - 20);
+
+            requestAnimationFrame(renderMonster);
+        }
+
+        // CSSカラー変数の動的解決用ヘルパー
+        function varColor(varName) {
+            return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+        }
+
+        // --- 初期起動処理 ---
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        // 起動処理
+        resizeCanvas();
+        loadGame();
+        spawnMonster();
+        renderMonster();
+    </script>
+</body>
+</html>

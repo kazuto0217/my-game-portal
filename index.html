@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Game Portal - 自作ゲーム＆攻略ポータル</title>
+    <style>
+        /* プレミアム・ネオンデザインシステムの定義 */
+        :root {
+            --bg-color: #05050c;
+            --panel-bg: rgba(255, 255, 255, 0.02);
+            --panel-border: rgba(0, 243, 255, 0.15);
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff007f;
+            --neon-purple: #b026ff;
+            --neon-lime: #39ff14;
+            --neon-amber: #ffaa00;
+            --text-white: #ffffff;
+            --text-gray: rgba(255, 255, 255, 0.7);
+            --font-family: 'Outfit', 'Inter', 'Noto Sans JP', sans-serif;
+            --glow-cyan: 0 0 15px #00f3ff, 0 0 30px #00f3ff;
+            --glow-magenta: 0 0 15px #ff007f, 0 0 30px #ff007f;
+            --glow-purple: 0 0 15px #b026ff, 0 0 30px #b026ff;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            font-family: var(--font-family);
+            color: var(--text-white);
+            overflow-x: hidden;
+        }
+
+        /* スクロールバー装飾 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #05050c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* 全体コンテナ */
+        #portal-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* メインヘッダー */
+        header.main-header {
+            text-align: center;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+        }
+
+        header.main-header h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-shadow: var(--glow-cyan);
+            animation: pulse 2.5s infinite alternate;
+        }
+
+        header.main-header p {
+            font-size: 1rem;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-top: 10px;
+        }
+
+        /* ナビゲーション */
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--neon-cyan);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* 画面セクション管理 */
+        .section-view {
+            display: none;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .section-view.active {
+            display: block;
+        }
+
+        /* --- 1. ホーム画面（ゲーム選択） --- */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            padding: 20px 0;
+        }
+
+        .game-card {
+            background: radial-gradient(circle at top left, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--neon-cyan);
+        }
+
+        .game-card.purple::before {
+            background: var(--neon-purple);
+        }
+
+        .game-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 10px 30px rgba(0, 243, 255, 0.15);
+        }
+
+        .game-card.purple:hover {
+            border-color: var(--neon-purple);
+            box-shadow: 0 10px 30px rgba(176, 38, 255, 0.15);
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .game-card h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .game-card p.card-desc {
+            font-size: 0.95rem;
+            color: var(--text-gray);
+            line-height: 1.6;
+            margin-bottom: 30px;
+            min-height: 80px;
+        }
+
+        .play-btn {
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            color: #fff;
+            padding: 12px 35px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+        }
+
+        .play-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .game-card.purple .play-btn {
+            border-color: var(--neon-purple);
+        }
+
+        .game-card.purple .play-btn:hover {
+            background: var(--neon-purple);
+            color: #fff;
+            box-shadow: var(--glow-purple);
+        }
+
+        /* --- 2. プレイ＆攻略の2カラムレイアウト --- */
+        .workspace-layout {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .workspace-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 左側：ゲーム筐体スタイル */
+        .game-arcade-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* --- アニメーション --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { text-shadow: 0 0 10px #00f3ff, 0 0 20px #00f3ff; }
+            100% { text-shadow: 0 0 25px #00f3ff, 0 0 35px #00f3ff, 0 0 45px #00f3ff; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="portal-wrapper">
+        <!-- メインヘッダー -->
+        <header class="main-header">
+            <h1 id="main-title">ANTIGRAVITY PORTAL</h1>
+            <p>自作ゲーム ＆ 攻略情報ポータル</p>
+        </header>
+
+        <!-- ナビゲーションバー -->
+        <div class="nav-bar">
+            <button class="nav-btn active" onclick="switchView('home')">ホーム (ゲーム選択)</button>
+            <button class="nav-btn" onclick="switchView('shooter')">NEON SHOOTER</button>
+            <button class="nav-btn" onclick="switchView('clicker')">CLICKER FANTASY</button>
+        </div>
+
+        <!-- 1. ホーム画面 (ゲーム選択) -->
+        <main id="view-home" class="section-view active">
+            <div class="game-grid">
+                <!-- シューティングゲーム -->
+                <div class="game-card">
+                    <div class="card-icon">🚀</div>
+                    <h2>NEON SHOOTER</h2>
+                    <p class="card-desc">ネオン調のスタイリッシュな2D縦シューティングゲーム。自動連射で攻撃し、敵の弾幕をくぐり抜けて巨大ボスを撃破せよ！</p>
+                    <button class="play-btn" onclick="switchView('shooter')">PLAY & 攻略DB</button>
+                </div>
+
+                <!-- クリッカーRPG -->
+                <div class="game-card purple">
+                    <div class="card-icon">⚔️</div>
+                    <h2>CLICKER FANTASY</h2>
+                    <p class="card-desc">タップでモンスターを倒し、ゴールドとドロップ素材を収集するクリッカーRPG。最強武器への強化を重ね、ボスに挑め！</p>
+                    <button class="play-btn" onclick="switchView('clicker')">PLAY & 攻略DB</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 2. ネオンシュータープレイ＆攻略画面 -->
+        <main id="view-shooter" class="section-view">
+            <div class="workspace-layout">
+                <!-- 左：ゲーム本体 -->
+                <div class="game-arcade-wrapper">
+                    <!-- インラインiframeで自機カプセル化されたゲームを読み込む -->
+                    <iframe src="game_neon_shooter.html" style="width:100%; max-width:500px; height:800px; border:none; border-radius:12px; box-shadow:0 0 20px rgba(0,243,255,0.2);" scrolling="no"></iframe>
+                </div>
+                <!-- 右：攻略情報 -->
+                <div>
+                    <iframe src="guide_neon_shooter.html" style="width:100%; height:800px; border:none; border-radius:12px; box-shadow:0 0 20px rgba(255,255,255,0.02);"></iframe>
+                </div>
+            </div>
+        </main>
+
+        <!-- 3. クリッカーRPGプレイ＆攻略画面 -->
+        <main id="view-clicker" class="section-view">
+            <div class="workspace-layout">
+                <!-- 左：ゲーム本体 -->
+                <div class="game-arcade-wrapper">
+                    <iframe src="game_clicker_rpg.html" style="width:100%; max-width:500px; height:800px; border:none; border-radius:12px; box-shadow:0 0 20px rgba(176,38,255,0.2);" scrolling="no"></iframe>
+                </div>
+                <!-- 右：攻略情報 -->
+                <div>
+                    <iframe src="guide_clicker_rpg.html" style="width:100%; height:800px; border:none; border-radius:12px; box-shadow:0 0 20px rgba(255,255,255,0.02);"></iframe>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- 画面切り替えロジック ---
+        function switchView(viewName) {
+            // 全てのセクションを非アクティブ化
+            document.querySelectorAll('.section-view').forEach(view => {
+                view.classList.remove('active');
+            });
+            // 全てのナビボタンを非アクティブ化
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // 指定セクションと対応ナビボタンをアクティブ化
+            if (viewName === 'home') {
+                document.getElementById('view-home').classList.add('active');
+                document.querySelectorAll('.nav-bar button')[0].classList.add('active');
+                document.getElementById('main-title').style.textShadow = 'var(--glow-cyan)';
+                document.getElementById('main-title').style.color = '#fff';
+            } 
+            else if (viewName === 'shooter') {
+                document.getElementById('view-shooter').classList.add('active');
+                document.querySelectorAll('.nav-bar button')[1].classList.add('active');
+                document.getElementById('main-title').style.textShadow = 'var(--glow-cyan)';
+                document.getElementById('main-title').style.color = '#fff';
+            } 
+            else if (viewName === 'clicker') {
+                document.getElementById('view-clicker').classList.add('active');
+                document.querySelectorAll('.nav-bar button')[2].classList.add('active');
+                document.getElementById('main-title').style.textShadow = 'var(--glow-purple)';
+                document.getElementById('main-title').style.color = '#fff';
+            }
+        }
+    </script>
+</body>
+</html>

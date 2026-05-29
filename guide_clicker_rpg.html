@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clicker Fantasy 攻略データベース</title>
+    <style>
+        /* ゲーム本体と統一感を持たせたパープル＆ネオンマゼンタカラーの定義 */
+        :root {
+            --bg-color: #080612;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(176, 38, 255, 0.2);
+            --neon-purple: #b026ff;
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff007f;
+            --neon-amber: #ffaa00;
+            --text-white: #ffffff;
+            --text-gray: rgba(255, 255, 255, 0.7);
+            --font-family: 'Outfit', 'Inter', 'Noto Sans JP', sans-serif;
+            --glow-purple: 0 0 10px #b026ff;
+            --glow-magenta: 0 0 10px #ff007f;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            font-family: var(--font-family);
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /* 埋め込み用レスポンシブコンテナ */
+        #portal-container {
+            width: 100%;
+            max-width: 600px;
+            background: radial-gradient(circle at top, #140d2b 0%, #080612 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 30px rgba(176, 38, 255, 0.1);
+            overflow: hidden;
+            padding-bottom: 20px;
+        }
+
+        /* ヘッダー */
+        header {
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-white);
+            text-shadow: var(--glow-purple);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--neon-purple);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* タブ切り替えUI */
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(176, 38, 255, 0.1);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px 10px;
+            background: transparent;
+            border: none;
+            color: var(--text-gray);
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-btn:hover {
+            color: var(--neon-purple);
+        }
+
+        .tab-btn.active {
+            color: var(--neon-purple);
+            border-bottom-color: var(--neon-purple);
+            background: rgba(176, 38, 255, 0.03);
+            text-shadow: var(--glow-purple);
+        }
+
+        /* コンテンツ表示エリア */
+        .tab-content {
+            padding: 20px;
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* アコーディオン式セクション */
+        .accordion-item {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .accordion-item:hover {
+            border-color: rgba(176, 38, 255, 0.3);
+        }
+
+        .accordion-header {
+            padding: 15px;
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.01);
+            color: var(--text-white);
+        }
+
+        .accordion-header::after {
+            content: '▼';
+            font-size: 0.8rem;
+            color: var(--neon-purple);
+            transition: transform 0.3s;
+        }
+
+        .accordion-item.active .accordion-header::after {
+            transform: rotate(180deg);
+        }
+
+        .accordion-body {
+            padding: 0 15px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0, 1, 0, 1);
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .accordion-item.active .accordion-body {
+            padding: 15px;
+            max-height: 500px;
+            transition: max-height 0.3s cubic-bezier(1, 0, 1, 0);
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        /* タイムライン／ステップ図（武器派生ツリー用） */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin: 15px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 9px;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: rgba(176, 38, 255, 0.2);
+        }
+
+        .timeline-step {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .timeline-step::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--bg-color);
+            border: 2px solid var(--neon-purple);
+            box-shadow: var(--glow-purple);
+        }
+
+        .timeline-step.epic::before {
+            border-color: var(--neon-magenta);
+            box-shadow: var(--glow-magenta);
+        }
+
+        .step-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-white);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-epic {
+            background: rgba(255, 0, 127, 0.2);
+            border: 1px solid var(--neon-magenta);
+            color: var(--neon-magenta);
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            line-height: 1.5;
+        }
+
+        /* インタラクティブデータテーブル */
+        .search-container {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(176, 38, 255, 0.2);
+            border-radius: 6px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 8px rgba(176, 38, 255, 0.2);
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.5);
+            color: var(--neon-purple);
+            font-weight: 700;
+            padding: 12px 10px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(176, 38, 255, 0.2);
+            transition: background-color 0.2s;
+        }
+
+        th:hover {
+            background: rgba(176, 38, 255, 0.05);
+        }
+
+        th::after {
+            content: ' ↕';
+            font-size: 0.75rem;
+            opacity: 0.5;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: var(--text-gray);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="portal-container">
+        <!-- ヘッダー -->
+        <header>
+            <h1>CLICKER FANTASY</h1>
+            <div class="subtitle">攻略データベース</div>
+        </header>
+
+        <!-- タブボタン -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tab-intro">システム紹介 & 攻略コツ</button>
+            <button class="tab-btn" data-tab="tab-weapons">武器強化ツリー</button>
+            <button class="tab-btn" data-tab="tab-monsters">出現モンスター</button>
+        </div>
+
+        <!-- 1. システム紹介&攻略コツ -->
+        <div id="tab-intro" class="tab-content active">
+            <div class="accordion-item active">
+                <div class="accordion-header">⚔️ ゲームの進め方</div>
+                <div class="accordion-body">
+                    画面中央に出現するモンスターをタップしてHPを削り、討伐しましょう。モンスターを倒すとゴールドと確率で「強化素材」を獲得できます。<br>
+                    雑魚モンスターを10体倒すとサブステージが5になり、強力な「ステージボス」が出現。ボスを撃破すると、次のステージへと進むことができます。
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header">💎 効率的なゴールド稼ぎと強化優先度</div>
+                <div class="accordion-body">
+                    ゴールドを稼ぐには、何より武器強化が先決です。攻撃力が上がると1タップの価値が高まり、討伐速度が飛躍的にアップします。<br><br>
+                    <strong>【おすすめの強化手順】</strong><br>
+                    1. 序盤は「ショートソード」をゴールドで強化（Lv.5前後まで）。<br>
+                    2. 雑魚敵から「銅鉱石」がドロップし始めたら、速やかにゴールドと銅鉱石を消費して「ロングソード」を解放（Lv.1にするだけで攻撃力が劇的に上昇します）。<br>
+                    3. ボスを倒して「魔力の欠片」を入手したら、「ネオンブレード」の解放を目指します。
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header">💾 自動セーブとデータリセット</div>
+                <div class="accordion-body">
+                    ゲーム進行データは、タップで敵にダメージを与えた瞬間や、武器を強化した瞬間にブラウザの「LocalStorage（ローカルストレージ）」へ自動保存されます。ブラウザを閉じたり、ページをリロードしても続きから即座に再開可能です。<br>
+                    最初からやり直したい場合は、画面右上にある「データをリセット」ボタンを押し、確認ダイアログで「OK」を選択することで初期状態に戻すことができます。
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 武器強化ツリー -->
+        <div id="tab-weapons" class="tab-content">
+            <h3 style="font-size:1.1rem; color:var(--neon-purple); text-shadow:var(--glow-purple); margin-bottom:15px; border-left:3px solid var(--neon-purple); padding-left:8px;">
+                武器解放＆強化段階ロードマップ
+            </h3>
+            
+            <div class="timeline">
+                <div class="timeline-step">
+                    <div class="step-title">① ショートソード (初期解放)</div>
+                    <div class="step-desc">
+                        初期タップ攻撃力は1。ゴールドのみで手軽にレベルアップが可能です。Lvが1上がるごとに攻撃力が1上昇します。<br>
+                        <strong>解放条件:</strong> なし（最初から所持）
+                    </div>
+                </div>
+
+                <div class="timeline-step">
+                    <div class="step-title">② ロングソード (中盤の主軸)</div>
+                    <div class="step-desc">
+                        ショートソードとは比較にならない威力を誇る両手剣。1レベル上げるごとに、タップ攻撃力が**一気に+5**されます。<br>
+                        <strong>必要素材:</strong> ゴールド + 🥉銅鉱石 x3<br>
+                        <strong>ドロップ情報:</strong> 銅鉱石はステージ1以降の通常モンスターから40%の確率でドロップします。
+                    </div>
+                </div>
+
+                <div class="timeline-step epic">
+                    <div class="step-title">③ ネオンブレード (最強の光剣) <span class="badge-epic">EPIC</span></div>
+                    <div class="step-desc">
+                        極彩色のネオンを宿す伝説のデジタルブレード。1レベル上昇するごとに、タップ攻撃力が**驚異の+25**されます。<br>
+                        <strong>必要素材:</strong> ゴールド + 💠魔力の欠片 x2<br>
+                        <strong>ドロップ情報:</strong> 魔力の欠片は、各ステージ5に出現する「クリスタルガーディアン(ボス)」を倒すと50%の確率で入手可能です。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 出現モンスター -->
+        <div id="tab-monsters" class="tab-content">
+            <!-- 検索フィルター -->
+            <div class="search-container">
+                <input type="text" id="db-search" class="search-input" placeholder="モンスター名や素材で検索...">
+            </div>
+
+            <!-- ソート可能なインタラクティブテーブル -->
+            <div class="table-wrapper">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">名称</th>
+                            <th onclick="sortTable(1)">基本HP</th>
+                            <th onclick="sortTable(2)">ドロップ素材</th>
+                            <th onclick="sortTable(3)">特徴</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- JSで動的に構築 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- モンスター＆ドロップ（拡張が容易なJSONデータ設計） ---
+        const DB_DATA = [
+            { name: "ネオンアイ (通常)", hp: 10, drop: "🥉 銅鉱石 (40%)", desc: "青い光を放つ単眼のバグモンスター。非常に脆い。" },
+            { name: "サイバージェリー (通常)", hp: 18, drop: "🥉 銅鉱石 (40%)", desc: "紫色のクラゲ型ウィルス。HPが少し高め。" },
+            { name: "プラズマコア (通常)", hp: 30, drop: "🥉 銅鉱石 (40%)", desc: "ピンク色に脈動する幾何学コア。序盤の壁。" },
+            { name: "クリスタルガーディアン (ボス)", hp: 80, drop: "🥉 銅鉱石 x2 (100%)<br>💠 魔力の欠片 (50%)", desc: "ステージ5に立ちはだかる巨大結晶ボス。撃破でステージが進む。" }
+        ];
+
+        // --- アコーディオンUIの制御 ---
+        const accHeaders = document.querySelectorAll('.accordion-header');
+        accHeaders.forEach(header => {
+            header.addEventListener('click', () => {
+                const item = header.parentElement;
+                const isActive = item.classList.contains('active');
+                
+                // 他をすべて閉じる
+                document.querySelectorAll('.accordion-item').forEach(i => i.classList.remove('active'));
+
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // --- タブ切り替え制御 ---
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-tab');
+                
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        // --- データテーブル構築と動的制御（検索・ソート） ---
+        const tableBody = document.getElementById('table-body');
+        const searchInput = document.getElementById('db-search');
+
+        function renderTable(data) {
+            tableBody.innerHTML = '';
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="font-weight:bold; color:var(--text-white);">${item.name}</td>
+                    <td style="color:var(--neon-magenta); font-weight:bold;">${item.hp}</td>
+                    <td style="color:var(--neon-cyan); font-weight:bold;">${item.drop}</td>
+                    <td>${item.desc}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // 初期描画
+        renderTable(DB_DATA);
+
+        // 検索フィルター処理
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = DB_DATA.filter(item => 
+                item.name.toLowerCase().includes(query) || 
+                item.drop.toLowerCase().includes(query) ||
+                item.desc.toLowerCase().includes(query)
+            );
+            renderTable(filtered);
+        });
+
+        // テーブルソート処理
+        let sortDirection = false;
+        function sortTable(columnIndex) {
+            sortDirection = !sortDirection;
+            const rows = Array.from(tableBody.querySelectorAll('tr'));
+            
+            rows.sort((rowA, rowB) => {
+                const cellA = rowA.querySelectorAll('td')[columnIndex].textContent;
+                const cellB = rowB.querySelectorAll('td')[columnIndex].textContent;
+                
+                // 数値変換を試みる
+                const valA = isNaN(cellA) ? cellA : parseFloat(cellA);
+                const valB = isNaN(cellB) ? cellB : parseFloat(cellB);
+
+                if (typeof valA === 'number' && typeof valB === 'number') {
+                    return sortDirection ? valA - valB : valB - valA;
+                } else {
+                    return sortDirection ? 
+                        valA.toString().localeCompare(valB.toString()) : 
+                        valB.toString().localeCompare(valA.toString());
+                }
+            });
+
+            tableBody.innerHTML = '';
+            rows.forEach(row => tableBody.appendChild(row));
+        }
+    </script>
+</body>
+</html>

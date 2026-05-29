@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Shooter 攻略データベース</title>
+    <style>
+        /* ポータルのデザインシステムと一貫したCSS変数定義 */
+        :root {
+            --bg-color: #05050c;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(0, 243, 255, 0.2);
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff007f;
+            --neon-lime: #39ff14;
+            --neon-yellow: #ffff00;
+            --text-white: #ffffff;
+            --text-gray: rgba(255, 255, 255, 0.7);
+            --font-family: 'Outfit', 'Inter', 'Noto Sans JP', sans-serif;
+            --glow-cyan: 0 0 10px #00f3ff;
+            --glow-magenta: 0 0 10px #ff007f;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-white);
+            font-family: var(--font-family);
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /* 埋め込み用レスポンシブコンテナ */
+        #portal-container {
+            width: 100%;
+            max-width: 600px;
+            background: radial-gradient(circle at top, #0d0d26 0%, #05050c 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 30px rgba(0, 243, 255, 0.1);
+            overflow: hidden;
+            padding-bottom: 20px;
+        }
+
+        /* ヘッダー */
+        header {
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-white);
+            text-shadow: var(--glow-cyan);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* タブ切り替えUI */
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.1);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px 10px;
+            background: transparent;
+            border: none;
+            color: var(--text-gray);
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-btn:hover {
+            color: var(--neon-cyan);
+        }
+
+        .tab-btn.active {
+            color: var(--neon-cyan);
+            border-bottom-color: var(--neon-cyan);
+            background: rgba(0, 243, 255, 0.03);
+            text-shadow: var(--glow-cyan);
+        }
+
+        /* コンテンツ表示エリア */
+        .tab-content {
+            padding: 20px;
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* アコーディオン式セクション */
+        .accordion-item {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .accordion-item:hover {
+            border-color: rgba(0, 243, 255, 0.3);
+        }
+
+        .accordion-header {
+            padding: 15px;
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.01);
+            color: var(--text-white);
+        }
+
+        .accordion-header::after {
+            content: '▼';
+            font-size: 0.8rem;
+            color: var(--neon-cyan);
+            transition: transform 0.3s;
+        }
+
+        .accordion-item.active .accordion-header::after {
+            transform: rotate(180deg);
+        }
+
+        .accordion-body {
+            padding: 0 15px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0, 1, 0, 1);
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .accordion-item.active .accordion-body {
+            padding: 15px;
+            max-height: 500px;
+            transition: max-height 0.3s cubic-bezier(1, 0, 1, 0);
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        /* タイムライン／ステップ図（ボス戦ギミック用） */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin: 15px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 9px;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: rgba(0, 243, 255, 0.2);
+        }
+
+        .timeline-step {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .timeline-step::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--bg-color);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .timeline-step.danger::before {
+            border-color: var(--neon-magenta);
+            box-shadow: var(--glow-magenta);
+        }
+
+        .step-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-white);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-danger {
+            background: rgba(255, 0, 127, 0.2);
+            border: 1px solid var(--neon-magenta);
+            color: var(--neon-magenta);
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            line-height: 1.5;
+        }
+
+        /* インタラクティブデータテーブル */
+        .search-container {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 10px 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 6px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.2);
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.5);
+            color: var(--neon-cyan);
+            font-weight: 700;
+            padding: 12px 10px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+            transition: background-color 0.2s;
+        }
+
+        th:hover {
+            background: rgba(0, 243, 255, 0.05);
+        }
+
+        th::after {
+            content: ' ↕';
+            font-size: 0.75rem;
+            opacity: 0.5;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: var(--text-gray);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="portal-container">
+        <!-- ヘッダー -->
+        <header>
+            <h1>NEON SHOOTER</h1>
+            <div class="subtitle">攻略データベース</div>
+        </header>
+
+        <!-- タブボタン -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="tab-intro">ゲーム紹介 & 操作</button>
+            <button class="tab-btn" data-tab="tab-boss">ボス戦＆ギミック</button>
+            <button class="tab-btn" data-tab="tab-data">敵機・アイテムデータ</button>
+        </div>
+
+        <!-- 1. ゲーム紹介&操作タブ -->
+        <div id="tab-intro" class="tab-content active">
+            <div class="accordion-item active">
+                <div class="accordion-header">🌌 ストーリー & 世界観</div>
+                <div class="accordion-body">
+                    近未来のサイバースペース、ネットワークの深淵に潜む悪性コードたちがネオンの光となって牙をむく。プレイヤーは最新鋭のデバッグプログラム「シアン・トライアングル」を操作し、次々に現れるバグエネミーを消去し、最深部に鎮座する巨大マスターコア（ボス）の破壊を目指します。
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header">🕹️ 基本操作方法（PC・スマホ両対応）</div>
+                <div class="accordion-body">
+                    <strong>【PCでの操作】</strong><br>
+                    マウスカーソルを動かすと、自機が滑らかにカーソルへ追従します。ショットは自動で最速連射されるため、敵の弾の回避とアイテム取得に専念できます。<br><br>
+                    <strong>【スマートフォン・タブレットでの操作】</strong><br>
+                    画面上の任意の場所をタッチしてスライド（ドラッグ）することで、自機を正確に移動させることができます。指の陰で自機が隠れないよう、画面のどこを触っても追従する設計になっています。
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header">⚡ パワーアップシステム</div>
+                <div class="accordion-body">
+                    敵を倒した際に、稀に黄色く輝くパワーアップコアをドロップします。これを取得することで、自機の攻撃能力が段階的に強化されます。<br><br>
+                    ・<strong>パワー1段階 (通常)</strong>: 前方へシアンビームを単発連射。<br>
+                    ・<strong>パワー2段階 (3方向)</strong>: 正面および斜め左右の計3方向へスプレッドショット。<br>
+                    ・<strong>パワー3段階 (限界連射)</strong>: 3方向へのスプレッドに加え、連射速度が1.5倍に超加速します。<br>
+                    ※被弾するとシールドが1減ると同時に、パワーも1段階低下します。
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. ボス戦＆ギミックタブ -->
+        <div id="tab-boss" class="tab-content">
+            <h3 style="font-size:1.1rem; color:var(--neon-magenta); text-shadow:var(--glow-magenta); margin-bottom:15px; border-left:3px solid var(--neon-magenta); padding-left:8px;">
+                クリスタルボス戦：完全攻略ステップ
+            </h3>
+            
+            <div class="timeline">
+                <div class="timeline-step">
+                    <div class="step-title">1. ボス警告（WARNING）演出</div>
+                    <div class="step-desc">
+                        スコアが1500点を超えると画面が赤くフラッシュし、警告音代わりの演出が始まります。この2.5秒間は敵のスポーンが止まるため、画面中央付近で姿勢を整えましょう。
+                    </div>
+                </div>
+
+                <div class="timeline-step danger">
+                    <div class="step-title">2. 巨大クリスタルの急降下 <span class="badge-danger">要注意</span></div>
+                    <div class="step-desc">
+                        ボスは画面最上部から出現し、画面上部の定位置まで滑らかに降下してきます。ボスの当たり判定は非常に大きいため、出現時に画面最上部に張り付いていると即死ダメージを受けます。下部で待機しましょう。
+                    </div>
+                </div>
+
+                <div class="timeline-step">
+                    <div class="step-title">3. 左右の蛇行移動と自動エイム</div>
+                    <div class="step-desc">
+                        定位置に達したボスは、優雅に左右へ反復移動を始めます。自機の攻撃を当て続けるには、ボスの移動に合わせてこちらも左右に少しずつ動きながら、正面軸をキープするのがコツです。
+                    </div>
+                </div>
+
+                <div class="timeline-step danger">
+                    <div class="step-title">4. 8方向放射状の弾幕攻撃 <span class="badge-danger">回避重視</span></div>
+                    <div class="step-desc">
+                        約0.8秒ごとに、ボスのコアから下方向の半球へ向けてマゼンタ色のネオン弾が8方向同時に放たれます。弾速はそこまで速くないため、弾と弾の間の広い隙間に自機を滑り込ませてやり過ごしましょう。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. データテーブルタブ -->
+        <div id="tab-data" class="tab-content">
+            <!-- 検索フィルター -->
+            <div class="search-container">
+                <input type="text" id="db-search" class="search-input" placeholder="名前や特徴で検索...">
+            </div>
+
+            <!-- ソート可能なインタラクティブテーブル -->
+            <div class="table-wrapper">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">名称</th>
+                            <th onclick="sortTable(1)">HP</th>
+                            <th onclick="sortTable(2)">得点</th>
+                            <th onclick="sortTable(3)">特徴・ドロップ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- JSで動的に構築 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 攻略データベース（拡張を容易にするためのJSONデータ設計） ---
+        const DB_DATA = [
+            { name: "ネオンアイ (通常機)", hp: "サイズ依存 (2〜4)", score: 100, desc: "ゆっくり降下してくる一般的なバグ。サイズが大きいほどHPが多い。" },
+            { name: "サイバージェリー (高速機)", hp: 1, score: 150, desc: "左右に蛇行しながら急降下してくる機体。素早いため最優先で破壊。" },
+            { name: "クリスタルボス", hp: 80, score: 1000, desc: "巨大な要塞機。8方向弾幕を撃つ。撃破時にシールドが1回復。" },
+            { name: "パワーアップコア", hp: "-", score: "-", desc: "黄色の輝くアイテム。取得するとショットが3方向、さらに連射へと強化。" }
+        ];
+
+        // --- アコーディオンUIの制御 ---
+        const accHeaders = document.querySelectorAll('.accordion-header');
+        accHeaders.forEach(header => {
+            header.addEventListener('click', () => {
+                const item = header.parentElement;
+                const isActive = item.classList.contains('active');
+                
+                // 他をすべて閉じる
+                document.querySelectorAll('.accordion-item').forEach(i => i.classList.remove('active'));
+
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+
+        // --- タブ切り替え制御 ---
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-tab');
+                
+                tabBtns.forEach(b => b.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        // --- データテーブル構築と動的制御（検索・ソート） ---
+        const tableBody = document.getElementById('table-body');
+        const searchInput = document.getElementById('db-search');
+
+        function renderTable(data) {
+            tableBody.innerHTML = '';
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="font-weight:bold; color:var(--text-white);">${item.name}</td>
+                    <td style="color:var(--neon-magenta); font-weight:bold;">${item.hp}</td>
+                    <td style="color:var(--neon-cyan); font-weight:bold;">${item.score}</td>
+                    <td>${item.desc}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // 初期描画
+        renderTable(DB_DATA);
+
+        // 検索フィルター処理
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const filtered = DB_DATA.filter(item => 
+                item.name.toLowerCase().includes(query) || 
+                item.desc.toLowerCase().includes(query)
+            );
+            renderTable(filtered);
+        });
+
+        // テーブルソート処理
+        let sortDirection = false;
+        function sortTable(columnIndex) {
+            sortDirection = !sortDirection;
+            const rows = Array.from(tableBody.querySelectorAll('tr'));
+            
+            rows.sort((rowA, rowB) => {
+                const cellA = rowA.querySelectorAll('td')[columnIndex].textContent;
+                const cellB = rowB.querySelectorAll('td')[columnIndex].textContent;
+                
+                // 数値変換を試みる
+                const valA = isNaN(cellA) ? cellA : parseFloat(cellA);
+                const valB = isNaN(cellB) ? cellB : parseFloat(cellB);
+
+                if (typeof valA === 'number' && typeof valB === 'number') {
+                    return sortDirection ? valA - valB : valB - valA;
+                } else {
+                    return sortDirection ? 
+                        valA.toString().localeCompare(valB.toString()) : 
+                        valB.toString().localeCompare(valA.toString());
+                }
+            });
+
+            tableBody.innerHTML = '';
+            rows.forEach(row => tableBody.appendChild(row));
+        }
+    </script>
+</body>
+</html>

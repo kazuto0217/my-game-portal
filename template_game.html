@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【テンプレート】ゲーム用HTML</title>
+    <!-- 
+        【開発者・AIエージェントへの指示】
+        このテンプレートは、Googleサイト等の埋め込み枠(iframe)で完璧に動作する
+        「単一ファイル完結型」のブラウザゲームを作成するためのベースです。
+        
+        色の変更：:root の CSS変数（--neon-xxx）を変更するだけでテーマを一新できます。
+        操作の追加：pointerdown / pointermove 等でPC・モバイル双方を自動カバーしています。
+    -->
+    <style>
+        /* デザインシステム定義 */
+        :root {
+            --bg-color: #06060c;
+            --primary-neon: #00f3ff; /* 基本ネオン色 */
+            --secondary-neon: #ff007f; /* サブネオン色 */
+            --highlight-neon: #39ff14; /* 強調用 */
+            --text-color: #ffffff;
+            --font-family: 'Outfit', 'Inter', 'Noto Sans JP', sans-serif;
+            --glow-primary: 0 0 10px var(--primary-neon), 0 0 20px var(--primary-neon);
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-family);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 縦長レスポンシブコンテナ（アスペクト比 5:8） */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            max-height: 800px;
+            aspect-ratio: 5 / 8;
+            border: 2px solid rgba(0, 243, 255, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #0c0c24 0%, #06060c 100%);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+        }
+
+        /* Canvas要素（高解像度対応） */
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* HUD（スコア表示等） */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 5;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .hud-item {
+            color: var(--primary-neon);
+        }
+
+        /* オーバーレイスクリーン（スタート/ゲームオーバー） */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 6, 12, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+            transition: opacity 0.4s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1.title {
+            font-size: 2.5rem;
+            color: #fff;
+            text-shadow: var(--glow-primary);
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+
+        p.desc {
+            font-size: 0.95rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 30px;
+        }
+
+        /* プレミアムボタンデザイン */
+        .btn {
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            background: transparent;
+            border: 2px solid var(--primary-neon);
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background: var(--primary-neon);
+            color: #000;
+            box-shadow: var(--glow-primary);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- HUDレイヤー -->
+        <div id="hud">
+            <div class="hud-item">SCORE: <span id="score-val">0</span></div>
+            <div class="hud-item" style="color:var(--secondary-neon);">HP: <span id="hp-val">100</span></div>
+        </div>
+
+        <!-- Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- スタート画面 -->
+        <div id="start-screen" class="overlay">
+            <h1 class="title">GAME TITLE</h1>
+            <p class="desc">ゲームの短い説明文やキャッチコピー</p>
+            <button class="btn" id="start-btn">START GAME</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 画面設定 ---
+        const CANVAS_WIDTH = 500;
+        const CANVAS_HEIGHT = 800;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = CANVAS_WIDTH;
+        canvas.height = CANVAS_HEIGHT;
+
+        // --- ゲーム状態変数 ---
+        let state = 'START'; // START, PLAY, GAMEOVER
+        let score = 0;
+        let hp = 100;
+        
+        // 操作用ポインター座標
+        let pointerX = CANVAS_WIDTH / 2;
+        let pointerY = CANVAS_HEIGHT / 2;
+
+        // --- 入力イベント処理（PC・スマホ双方に対応） ---
+        const container = document.getElementById('game-container');
+
+        function updatePointer(e) {
+            if (state !== 'PLAY') return;
+            const rect = canvas.getBoundingClientRect();
+            
+            // 埋め込み時の表示比率を考慮した、正確なゲーム内座標系への変換
+            const scaleX = CANVAS_WIDTH / rect.width;
+            const scaleY = CANVAS_HEIGHT / rect.height;
+            
+            let clientX, clientY;
+            if (e.touches && e.touches[0]) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            pointerX = (clientX - rect.left) * scaleX;
+            pointerY = (clientY - rect.top) * scaleY;
+        }
+
+        container.addEventListener('mousemove', updatePointer);
+        container.addEventListener('touchmove', (e) => {
+            updatePointer(e);
+            e.preventDefault(); // 画面スクロール等を抑止
+        }, { passive: false });
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+
+        // --- ゲーム開始初期化 ---
+        function startGame() {
+            score = 0;
+            hp = 100;
+            document.getElementById('score-val').textContent = score;
+            document.getElementById('hp-val').textContent = hp;
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            state = 'PLAY';
+        }
+
+        // --- ゲームエンジン更新処理 (各フレームのロジック) ---
+        function update() {
+            if (state !== 'PLAY') return;
+
+            // TODO: ここにゲームの更新ロジックを記述します
+            // 例: オブジェクトの移動、衝突判定、スコア増加など
+        }
+
+        // --- ゲームエンジン描画処理 (各フレームのグラフィックス) ---
+        function draw() {
+            // 背景クリア
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // 背景の近未来風グリッドの描画例
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+            ctx.lineWidth = 1;
+            const gridSize = 50;
+            for(let x=0; x<CANVAS_WIDTH; x+=gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_HEIGHT); ctx.stroke();
+            }
+            for(let y=0; y<CANVAS_HEIGHT; y+=gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_WIDTH, y); ctx.stroke();
+            }
+
+            if (state === 'PLAY') {
+                // TODO: ここにゲーム要素の描画処理を記述します
+                // 例: プレイヤーの描画、敵の描画など
+                
+                // 例: 自機（ポインター位置にシアンの円を描画）
+                ctx.save();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-neon').trim();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(pointerX, pointerY, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // --- メインゲームループ（RequestAnimationFrame） ---
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ループ開始
+        gameLoop();
+    </script>
+</body>
+</html>
